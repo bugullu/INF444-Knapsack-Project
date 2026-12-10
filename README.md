@@ -19,7 +19,7 @@ In a separate terminal, preview the benchmark fixture with:
 .\.venv\Scripts\python.exe benchmark.py
 ```
 
-Both entry points display mock data. All four solver functions currently raise `NotImplementedError`.
+Both entry points display mock data. Simulated Annealing is available through its Python solver interface. See the [Simulated Annealing technical note](report/simulated_annealing_notes.md) for configuration and tracing. The other solver functions currently raise `NotImplementedError`.
 
 ## Project structure and ownership
 
