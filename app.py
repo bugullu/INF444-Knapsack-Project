@@ -1,23 +1,56 @@
+"""Streamlit entry point for Knapsack Optimization Lab."""
+
 import streamlit as st
 
-from data.example import EXAMPLE_PROBLEM, MOCK_RESULTS
+from lab.domain import probe_solvers
+from lab.explorer import explorer
+from lab.pages import builder, comparison, overview, scenario_lab
+from lab.state import initialize
+from lab.ui import STYLES, navigate
+
+PAGES = ("Overview", "Problem Builder", "Algorithm Explorer", "Comparison Lab", "Scenario Lab")
 
 
-def main() -> None:
-    st.title("0-1 Knapsack")
-    st.info("Mock data for development only. No algorithms were run.")
-    st.write(f"Example capacity: {EXAMPLE_PROBLEM.capacity}")
-    st.table([
-        {"Item": index, "Weight": weight, "Value": value}
-        for index, (weight, value) in enumerate(
-            zip(EXAMPLE_PROBLEM.weights, EXAMPLE_PROBLEM.values), start=1
+@st.cache_data(show_spinner=False)
+def solver_statuses():
+    return probe_solvers()
+
+
+def main():
+    st.set_page_config(page_title="Knapsack Optimization Lab", layout="wide", initial_sidebar_state="expanded")
+    st.markdown(STYLES, unsafe_allow_html=True)
+    state = st.session_state
+    initialize(state)
+    statuses = solver_statuses()
+    page = state.setdefault("navigation", "Overview")
+    with st.sidebar:
+        st.markdown(
+            '<div class="lab-brand"><span class="lab-mark">0–1</span>'
+            '<span>Knapsack<br><b>Optimization Lab</b></span></div>',
+            unsafe_allow_html=True,
         )
-    ])
-    algorithm = st.selectbox("Mock algorithm result", tuple(MOCK_RESULTS))
-    result = MOCK_RESULTS[algorithm]
-    result.validate_for(EXAMPLE_PROBLEM)
-    st.write(f"Selected items: {result.solution}")
-    st.write(f"Total weight: {result.total_weight} · Total value: {result.total_value}")
+        with st.container(key="workspace_navigation"):
+            for name in PAGES:
+                st.button(name, key=f"nav_{name}", type="primary" if page == name else "secondary",
+                          width="stretch", on_click=navigate, args=(name,))
+        st.divider()
+        st.caption("ACTIVE PROBLEM")
+        st.markdown(f"**{state.problem_label}**")
+        st.caption(f"{state.problem.item_count} items · capacity {state.problem.capacity:,}")
+        st.divider()
+        st.caption("INF444 · Artificial Intelligence")
+
+    problem = state.problem
+    if page == "Overview":
+        overview(problem, statuses)
+    elif page == "Problem Builder":
+        builder(problem)
+    elif page == "Algorithm Explorer":
+        explorer(problem, statuses)
+    elif page == "Comparison Lab":
+        comparison(problem, statuses)
+    else:
+        scenario_lab()
 
 
 if __name__ == "__main__":

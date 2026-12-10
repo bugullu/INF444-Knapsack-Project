@@ -19,7 +19,7 @@ In a separate terminal, preview the benchmark fixture with:
 .\.venv\Scripts\python.exe benchmark.py
 ```
 
-Both entry points display mock data. Simulated Annealing is available through its Python solver interface. See the [Simulated Annealing technical note](report/simulated_annealing_notes.md) for configuration and tracing. The other solver functions currently raise `NotImplementedError`.
+Open the local URL printed by Streamlit (typically http://localhost:8501) to use **Knapsack Optimization Lab**. The app runs the real Simulated Annealing solver and shows pending status for unfinished methods. The standalone benchmark entry point currently displays mock data. See the [application notes](report/application_notes.md) for the live demo and the [Simulated Annealing notes](report/simulated_annealing_notes.md) for the search method.
 
 ## Project structure and ownership
 
@@ -28,7 +28,7 @@ Both entry points display mock data. Simulated Annealing is available through it
 | `core/` | Shared problem, result and validation contracts |
 | `algorithms/` | Four solver entry points |
 | `data/` | Example problem, mock results and future inputs |
-| `app.py` | Streamlit starter |
+| `app.py`, `lab/` | Streamlit application and interactive visualization modules |
 | `benchmark.py` | Mock benchmark entry point |
 | `tests/` | Correctness tests |
 | `results/`, `report/`, `presentation/` | Future experiment outputs and coursework |
@@ -37,10 +37,10 @@ Both entry points display mock data. Simulated Annealing is available through it
 | Owner | Independent work |
 | --- | --- |
 | Person 1 | Model the problem mathematically, implement Hill Climbing and DP, and draft the report. |
-| Person 2 | Implement Simulated Annealing, build the Streamlit UI with mock results, plan algorithm integration, and prepare the presentation. |
+| Person 2 | Implement Simulated Annealing, build the Streamlit lab and integrate available algorithms, and prepare the presentation. |
 | Person 3 | Implement the Genetic Algorithm, develop benchmarking with mock rows, extend correctness tests, and plan experimental evaluation. |
 
-Once the foundation is shared, each student can work on their own Git branch from the same baseline. Coordinate edits to the shared contracts before updating callers. Person 2 can import `MOCK_RESULTS` in the app. Person 3 can import `mock_benchmark_rows()` to develop tables and plots without invoking unfinished solvers. Keep every mock row out of experimental outputs.
+Once the foundation is shared, each student can work on their own Git branch from the same baseline. Coordinate edits to the shared contracts before updating callers. Person 3 can import `mock_benchmark_rows()` to develop tables and plots without invoking unfinished solvers. Keep every mock row out of experimental outputs.
 
 ## Shared interfaces
 

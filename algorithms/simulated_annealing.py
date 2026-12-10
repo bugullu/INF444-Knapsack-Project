@@ -30,6 +30,11 @@ class AnnealingStep:
     current_value: int
     best_value: int
     outcome: MoveOutcome
+    move_type: Literal["flip", "swap"] | None = None
+    previous_value: int | None = None
+    delta: int | None = None
+    acceptance_probability: float | None = None
+    random_draw: float | None = None
 
 
 def _positive_float(name: str, value: float) -> float:
@@ -57,7 +62,7 @@ def _acceptance_probability(delta: int, temperature: float) -> float:
     return exp(exponent)
 
 
-def _neighbor(solution: BinaryVector, rng: Random) -> BinaryVector:
+def _neighbor(solution: BinaryVector, rng: Random) -> tuple[BinaryVector, Literal["flip", "swap"]]:
     candidate = list(solution)
     if len(solution) > 1 and rng.random() < 0.25:
         selected = [index for index, bit in enumerate(solution) if bit]
@@ -65,11 +70,11 @@ def _neighbor(solution: BinaryVector, rng: Random) -> BinaryVector:
         if selected and unselected:
             candidate[rng.choice(selected)] = 0
             candidate[rng.choice(unselected)] = 1
-            return tuple(candidate)
+            return tuple(candidate), "swap"
 
     index = rng.randrange(len(solution))
     candidate[index] = 1 - candidate[index]
-    return tuple(candidate)
+    return tuple(candidate), "flip"
 
 
 def simulated_annealing(
@@ -116,7 +121,9 @@ def simulated_annealing(
     linear_fraction = 1 - cooling_rate
 
     while evaluations < max_evaluations and temperature > stopping_temperature:
-        candidate = _neighbor(current_solution, rng)
+        candidate, move_type = _neighbor(current_solution, rng)
+        previous_value = current_value
+        delta = acceptance_probability = random_draw = None
         candidate_weight = total_weight(problem, candidate)
         evaluations += 1
         candidate_value = None
@@ -127,14 +134,16 @@ def simulated_annealing(
         else:
             candidate_value = total_value(problem, candidate)
             delta = candidate_value - current_value
-            if delta > 0:
-                outcome = "accepted_improving"
-            elif delta == 0:
-                outcome = "accepted_equal"
-            elif rng.random() < _acceptance_probability(delta, temperature):
-                outcome = "accepted_worsening"
+            if delta >= 0:
+                acceptance_probability = 1.0
+                outcome = "accepted_improving" if delta > 0 else "accepted_equal"
             else:
-                outcome = "rejected_worsening"
+                random_draw = rng.random()
+                acceptance_probability = _acceptance_probability(delta, temperature)
+                outcome = (
+                    "accepted_worsening" if random_draw < acceptance_probability
+                    else "rejected_worsening"
+                )
 
             if outcome != "rejected_worsening":
                 current_solution, current_value = candidate, candidate_value
@@ -151,6 +160,11 @@ def simulated_annealing(
                 current_value=current_value,
                 best_value=best_value,
                 outcome=outcome,
+                move_type=move_type,
+                previous_value=previous_value,
+                delta=delta,
+                acceptance_probability=acceptance_probability,
+                random_draw=random_draw,
             ))
         if cooling_schedule == "geometric":
             temperature = initial_temperature * cooling_rate**evaluations
