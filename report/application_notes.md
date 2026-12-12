@@ -20,11 +20,11 @@ The Decision Inspector uses actual annealing trace events. The slider and previo
 
 The Temperature Simulator calculates exp(−loss / temperature). Its curve is theoretical. The Parameter Playground runs two actual annealing configurations on the same instance with a common seed and maximum budget, and shows how long each search continued.
 
-The Comparison Lab runs available heuristics with a shared maximum budget and seed, with tracing disabled. Convergence ends at each method's last evaluation. Dynamic Programming is an exact reference with separate accounting. It supplies the optimum line and optimality gaps once available. The classroom example also has a disclosed hand-checked optimum, so it can display a gap before Dynamic Programming is merged. The CSV contains measurements from validated runs on the active instance. Formal experiments belong to the separate benchmarking work.
+The Comparison Lab runs available heuristics with a shared maximum budget and seed, with tracing disabled. Convergence ends at each method's last evaluation. Dynamic Programming is an exact reference with separate accounting. It supplies the optimum line and optimality gaps within the table limit. The classroom example also has a disclosed hand-checked optimum, so it can display a gap if Dynamic Programming is unavailable. The CSV contains measurements from validated runs on the active instance. Formal experiments belong to the separate benchmarking work.
 
 ## Integration and limits
 
-Simulated Annealing is available. Hill Climbing, Genetic Algorithm and Dynamic Programming remain pending in the current checkout. The lab detects implementations via their existing interfaces when those implementations are merged and the application is restarted. Unavailable algorithms and solver errors have visible status messages.
+All four implementations are available. Explorer and Comparison Lab support the five Genetic Algorithm settings. Hill Climbing and Genetic Algorithm expose improvement histories. Detailed decision replay is specific to Simulated Annealing. Unavailable algorithms and solver errors have visible status messages.
 
 The editor supports 250 items and weights, values and capacities up to 1,000,000. The explorer allows up to 3,000 evaluations per run to bound trace memory and browser rendering. The comparison and playground allow up to 10,000 evaluations per heuristic. The exact reference is skipped whenever the estimated table exceeds 1,000,000 cells. Annealing can stop earlier than a configured budget. Session data lives in memory. Replay is manual.
 
@@ -32,7 +32,7 @@ The editor supports 250 items and weights, values and capacities up to 1,000,000
 
 1. Install dependencies and launch from the repository root using the Windows commands in the README. Open the local URL printed by Streamlit.
 2. Open Problem Builder on the classroom problem. Select items 1 and 3 to show an overweight attempt, then switch to items 1 and 2 to reach value 8.
-3. Open Algorithm Explorer, keep seed 42 and run Simulated Annealing. In Decision Inspector, advance from evaluation 0 or move the timeline. Compare the current-value line with the best-value line as the solver accepts a temporary loss.
+3. Open Algorithm Explorer, select Simulated Annealing, keep seed 42 and run the solver. In Decision Inspector, advance from evaluation 0 or move the timeline. Compare the current-value line with the best-value line as the solver accepts a temporary loss.
 4. Set the simulator to temperature 10 and loss 5, then drop the temperature to 1. Compare the probabilities. Run the default hot and cold configurations in Parameter Playground.
 5. Run Comparison Lab and download the actual CSV. Load Tight capacity in Scenario Lab to show why changing the instance clears the previous results.
 

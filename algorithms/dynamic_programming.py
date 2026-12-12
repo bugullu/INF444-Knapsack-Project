@@ -1,39 +1,37 @@
-
 import time
 
 from core.models import AlgorithmResult, KnapsackProblem
 from core.problem import total_weight, total_value
 
 
+DP_CELL_LIMIT = 1_000_000
+
+
+def exact_cells(problem: KnapsackProblem) -> int:
+    return (problem.item_count + 1) * (problem.capacity + 1)
+
+
 def dynamic_programming(problem: KnapsackProblem) -> AlgorithmResult:
-    """Résoudre exactement le problème du sac à dos 0-1 avec la programmation dynamique."""
+    """Find an exact packing by tabulating prefix optima and backtracking."""
+    if exact_cells(problem) > DP_CELL_LIMIT:
+        raise ValueError(f"Exact reference skipped above {DP_CELL_LIMIT:,} DP table cells.")
 
     start_time = time.perf_counter()
 
     n = problem.item_count
     capacity = problem.capacity
 
-    # dp[i][c] = valeur maximale obtenue avec les i premiers objets
-    # et une capacité c
+    # Each row stores the optimum for the first i items at each capacity.
     dp = [[0] * (capacity + 1) for _ in range(n + 1)]
-
-    # Remplissage du tableau DP
     for i in range(1, n + 1):
-        poids = problem.weights[i - 1]
-        valeur = problem.values[i - 1]
-
+        weight = problem.weights[i - 1]
+        value = problem.values[i - 1]
         for c in range(capacity + 1):
-            # Ne pas sélectionner l'objet actuel
             dp[i][c] = dp[i - 1][c]
+            if weight <= c:
+                dp[i][c] = max(dp[i][c], dp[i - 1][c - weight] + value)
 
-            # Sélectionner l'objet si sa capacité le permet
-            if poids <= c:
-                dp[i][c] = max(
-                    dp[i][c],
-                    dp[i - 1][c - poids] + valeur
-                )
-
-    # Reconstruction de la solution optimale
+    # Keep the earlier packing on ties.
     solution = [0] * n
     c = capacity
 

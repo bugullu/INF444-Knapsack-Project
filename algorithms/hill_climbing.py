@@ -1,4 +1,3 @@
-
 import random
 import time
 
@@ -16,25 +15,19 @@ def hill_climbing(
     if type(max_evaluations) is not int or max_evaluations < 0:
         raise ValueError("max_evaluations must be a nonnegative integer.")
 
+    if seed is not None and type(seed) is not int:
+        raise ValueError("seed must be an integer or None.")
+    if parameters:
+        raise ValueError("Hill Climbing accepts only the budget and seed.")
+
     start_time = time.perf_counter()
     rng = random.Random(seed)
 
-    best_solution = tuple([0] * problem.item_count)
+    best_solution = (0,) * problem.item_count
     best_value = 0
     evaluations = 0
     infeasible_evaluations = 0
     history = [(0, 0)]
-
-    if max_evaluations == 0:
-        return AlgorithmResult(
-            solution=best_solution,
-            total_weight=0,
-            total_value=0,
-            evaluations=0,
-            infeasible_evaluations=0,
-            elapsed_seconds=time.perf_counter() - start_time,
-            best_value_history=((0, 0),),
-        )
 
     while evaluations < max_evaluations:
         neighbor = list(best_solution)

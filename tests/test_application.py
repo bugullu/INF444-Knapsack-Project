@@ -183,6 +183,7 @@ def test_app_builder_solver_replay_and_stale_results():
     assert not at.exception
     assert any("Infeasible" in item.value for item in at.warning)
     goto(at, "Algorithm Explorer")
+    at.selectbox(key="input_solver").select("annealing").run()
     at.number_input(key="input_explorer_budget").set_value(22)
     next(button for button in at.button if button.label == "Run solver").click().run()
     assert not at.exception
@@ -223,3 +224,30 @@ def test_app_comparison_and_parameter_playground():
     next(button for button in at.button if button.label == "Run A/B experiment").click().run()
     assert not at.exception
     assert len(at.session_state["playground_run"][-1]) == 2
+
+
+def test_genetic_controls_and_integrated_comparison():
+    at = app()
+    goto(at, "Algorithm Explorer")
+    at.selectbox(key="input_solver").select("genetic").run()
+    options = {"population_size": 12, "crossover_rate": 0.7, "mutation_rate": 0.1,
+               "tournament_size": 2, "elitism": 0}
+    for field, value in options.items():
+        widget = next(w for w in at.number_input if w.label == field.replace("_", " ").capitalize())
+        widget.set_value(value).run()
+    next(b for b in at.button if b.label == "Run solver").click().run()
+    key, run = at.session_state["explorer_run"]
+    assert not at.exception and key == "genetic" and run.settings == options
+    assert not run.steps
+    expected = SOLVERS[key].solve(EXAMPLE_PROBLEM, 300, 42, **options)
+    assert replace(run.result, elapsed_seconds=0) == replace(expected, elapsed_seconds=0)
+
+    runs, issues = run_comparison(EXAMPLE_PROBLEM, 1000, 42, DEFAULT_ANNEALING, SOLVERS, options)
+    assert not issues and set(runs) == set(SOLVERS)
+    assert runs[key].settings == options
+    assert all(not r.steps for r in runs.values())
+    rows = list(csv.DictReader(io.StringIO(comparison_csv(comparison_rows(EXAMPLE_PROBLEM, runs)))))
+    assert [row["Evaluations"] for row in rows] == ["1000", "688", "1000", ""]
+    assert all(row["Optimum"] == "8" for row in rows)
+    assert rows[0]["Gap (%)"] == "25.0"
+    assert rows[-1]["Budget"] == rows[-1]["Seed"] == rows[-1]["Infeasible"] == ""

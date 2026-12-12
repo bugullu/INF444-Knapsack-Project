@@ -175,6 +175,8 @@ def run_benchmark_suite(
 
         for algorithm_name, solver in algorithms.items():
             parameters = dict(parameters_by_algorithm.get(algorithm_name, {}))
+            if parameters.get("on_step") is not None:
+                raise ValueError("Disable on_step tracing for benchmark timing.")
             for run_index, solver_seed in enumerate(seeds, start=1):
                 # Keep timing independent from tracemalloc instrumentation.
                 result = solver(

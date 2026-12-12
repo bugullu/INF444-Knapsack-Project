@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from math import exp, isfinite
 from random import Random
 
-from algorithms.dynamic_programming import dynamic_programming
+from algorithms.dynamic_programming import DP_CELL_LIMIT, dynamic_programming, exact_cells
 from algorithms.genetic_algorithm import genetic_algorithm
 from algorithms.hill_climbing import hill_climbing
 from algorithms.simulated_annealing import AnnealingStep, simulated_annealing
@@ -19,7 +19,6 @@ MAX_ITEMS = 250
 MAX_NUMBER = 1_000_000
 MAX_BUDGET = 10_000
 MAX_TRACE = 3_000
-DP_CELL_LIMIT = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -141,23 +140,17 @@ def validate_settings(settings: dict) -> None:
         raise ValueError("Choose a supported cooling schedule.")
 
 
-def exact_cells(problem: KnapsackProblem) -> int:
-    return (problem.item_count + 1) * (problem.capacity + 1)
-
-
 def execute(key, problem, budget, seed, settings=None, trace=False) -> Run:
     solver = SOLVERS[key]
     steps = []
-    options = dict(settings or {}) if key == "annealing" else {}
+    options = dict(settings or {}) if key in ("annealing", "genetic") else {}
     if solver.exact:
-        if exact_cells(problem) > DP_CELL_LIMIT:
-            raise ValueError(f"Exact reference skipped above {DP_CELL_LIMIT:,} DP table cells.")
         result = solver.solve(problem)
     else:
         limit = MAX_TRACE if trace else MAX_BUDGET
         if type(budget) is not int or not 0 <= budget <= limit:
             raise ValueError(f"Evaluation budget must be between 0 and {limit:,}.")
-        if options:
+        if key == "annealing" and options:
             validate_settings(options)
         if trace and key == "annealing":
             result = solver.solve(problem, budget, seed, **options, on_step=steps.append)
@@ -169,11 +162,12 @@ def execute(key, problem, budget, seed, settings=None, trace=False) -> Run:
     return Run(result, None if solver.exact else budget, None if solver.exact else seed, options, tuple(steps))
 
 
-def run_comparison(problem, budget, seed, settings, keys):
+def run_comparison(problem, budget, seed, settings, keys, genetic_settings=None):
     runs, issues = {}, {}
     for key in keys:
         try:
-            runs[key] = execute(key, problem, budget, seed, settings)
+            options = genetic_settings if key == "genetic" else settings
+            runs[key] = execute(key, problem, budget, seed, options)
         except NotImplementedError:
             issues[key] = "Implementation pending."
         except Exception as exc:
@@ -222,6 +216,7 @@ def comparison_rows(problem, runs):
             "Time (ms)": round(result.elapsed_seconds * 1000, 6),
             "Gap (%)": None if gap is None else round(gap * 100, 6),
             "Exact reference": reference,
+            "Optimum": optimum,
             "Seed": run.seed,
         })
     return rows

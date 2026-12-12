@@ -32,7 +32,7 @@ def _integer_parameter(name: str, value: Any, minimum: int) -> int:
 
 
 def _rate_parameter(name: str, value: Any) -> float:
-    if type(value) not in (int, float) or not isfinite(value) or not 0 <= value <= 1:
+    if type(value) not in (int, float) or not 0 <= value <= 1 or not isfinite(value):
         raise ValueError(f"{name} must be a finite number between 0 and 1.")
     return float(value)
 
@@ -171,7 +171,7 @@ def genetic_algorithm(
         # Bias initial chromosomes toward sparse subsets. This makes feasible
         # candidates more likely under tight capacities without repairing or
         # silently discarding any generated chromosome.
-        inclusion_probability = min(0.5, 0.5 * problem.capacity / total_item_weight)
+        inclusion_probability = 0.5 * (min(problem.capacity, total_item_weight) / total_item_weight)
         initial_population_size = min(
             population_size,
             max(2, min(population_size // 2 or 1, max_evaluations // 4)),

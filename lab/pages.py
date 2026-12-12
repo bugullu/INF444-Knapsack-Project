@@ -12,7 +12,7 @@ from lab.domain import (
     comparison_rows, create_problem, exact_cells, exact_reference, generate_problem,
     manual_solution, run_comparison, scenarios, validate_settings,
 )
-from lab.state import annealing_controls, remember, run_inputs, set_problem
+from lab.state import genetic_controls, annealing_controls, remember, run_inputs, set_problem
 from lab.ui import heading, item_rows, navigate, packing_panel, plot, readout, weight_container
 
 
@@ -213,17 +213,21 @@ def comparison(problem, statuses):
         with action:
             pressed = st.button("Run comparison", type="primary", disabled=not keys, width="stretch")
         with st.expander("Solver settings and exact reference"):
-            settings = annealing_controls("comparison")
+            st.markdown("**Simulated Annealing**")
+            annealing = annealing_controls("comparison")
+            st.markdown("**Genetic Algorithm**")
+            genetic = genetic_controls(problem)
+            settings = (annealing, genetic)
             st.caption("Dynamic Programming uses capacity states. The heuristic evaluation budget does not apply.")
         if pressed:
             try:
                 if "annealing" in keys:
-                    validate_settings(settings)
+                    validate_settings(annealing)
             except ValueError as exc:
                 st.error(str(exc))
             else:
                 with st.spinner("Running available methods…"):
-                    runs, issues = run_comparison(problem, budget, seed, settings, keys)
+                    runs, issues = run_comparison(problem, budget, seed, annealing, keys, genetic)
                 st.session_state.comparison_run = (budget, seed, runs, issues, settings)
 
     saved = st.session_state.comparison_run
@@ -265,6 +269,7 @@ def comparison(problem, statuses):
                      ("Runtime", f"{result.elapsed_seconds * 1000:.2f} ms", ""),
                      ("Capacity used", f"{row['Utilization (%)']:.1f}%", "")])
             if run.budget is not None:
+                st.caption(f"Infeasible candidates {result.infeasible_evaluations:,}")
                 utilization = result.evaluations / run.budget if run.budget else 0
                 st.progress(utilization, text=f"{result.evaluations:,} / {run.budget:,} evaluations · {utilization:.0%} of budget")
             else:

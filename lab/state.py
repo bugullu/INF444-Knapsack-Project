@@ -85,3 +85,14 @@ def run_inputs(prefix, limit, default=300):
                         min_value=0, max_value=2_147_483_647, step=1,
                         help="Use the same seed and settings to replay the same search.")
     return budget, seed
+
+
+def genetic_controls(problem):
+    population = st.number_input("Population size", 2, 500, 40)
+    crossover = st.number_input("Crossover rate", 0.0, 1.0, 0.8, step=0.05)
+    mutation = st.number_input("Mutation rate", 0.0, 1.0, 1 / problem.item_count,
+                               step=0.001, format="%.6f", help="Probability per gene.")
+    tournament = st.number_input("Tournament size", 1, population, min(3, population))
+    elites = st.number_input("Elitism", 0, population - 1, 1)
+    return dict(population_size=population, crossover_rate=crossover,
+                mutation_rate=mutation, tournament_size=tournament, elitism=elites)

@@ -8,7 +8,7 @@ from lab.charts import (
 from lab.domain import (
     DP_CELL_LIMIT, MAX_BUDGET, MAX_TRACE, SOLVERS, exact_cells, execute, probability,
 )
-from lab.state import DEFAULT_ANNEALING, annealing_controls, remember, run_inputs
+from lab.state import DEFAULT_ANNEALING, genetic_controls, annealing_controls, remember, run_inputs
 from lab.ui import heading, item_rows, packing_panel, plot, probability_scale, readout
 
 EXPLANATIONS = {
@@ -49,6 +49,9 @@ def explorer_run(problem, statuses):
         if trace:
             with st.expander("Annealing parameters"):
                 settings = annealing_controls("run")
+        elif key == "genetic":
+            with st.expander("Genetic parameters"):
+                settings = genetic_controls(problem)
         budget = seed = None
         blocked = key == "dp" and exact_cells(problem) > DP_CELL_LIMIT
         if SOLVERS[key].exact:
@@ -76,7 +79,7 @@ def explorer_run(problem, statuses):
         if not saved:
             with st.container(border=True):
                 st.subheader("Decision Inspector")
-                st.info("Run a solver to see a packing, trace and decision replay.")
+                st.info("Run a solver to see its packing. Select Simulated Annealing for decision replay.")
             return
         saved_key, run = saved
         if (saved_key, run.budget, run.seed, run.settings) != (key, budget, seed, settings):
@@ -91,7 +94,9 @@ def explorer_run(problem, statuses):
             st.info("This run evaluated no proposals. Replay starts after the first evaluation.")
     with st.expander("Best feasible packing and run measurements", expanded=not run.steps):
         show_result(problem, saved_key, run)
-        if run.settings:
+        if saved_key == "genetic":
+            st.caption(" | ".join(f"{k.replace('_', ' ').capitalize()} {v:g}" for k, v in run.settings.items()))
+        elif run.settings:
             st.caption(f"{run.settings['cooling_schedule'].capitalize()} cooling · rate {run.settings['cooling_rate']:g} "
                        f"· initial {run.settings['initial_temperature']:g} · stop {run.settings['stopping_temperature']:g}")
     if not SOLVERS[saved_key].exact:
