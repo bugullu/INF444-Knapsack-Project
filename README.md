@@ -1,13 +1,13 @@
 # 0-1 Knapsack Project
 
-Compare Hill Climbing, Simulated Annealing and a Genetic Algorithm on the 0-1 Knapsack Problem. Each item can be selected once, and the objective is to maximize total value within the weight capacity. Dynamic Programming (DP) will provide exact reference values where feasible.
+Compare Hill Climbing, Simulated Annealing and a Genetic Algorithm on the 0-1 Knapsack Problem. Each item can be selected once, and the objective is to maximize total value within the weight capacity. Dynamic Programming (DP) provides exact reference values where feasible.
 
 ## Windows setup
 
-Use Python 3.15 or later. From the repository root in PowerShell, run the following commands. Using the environment's Python directly avoids needing to activate it.
+Verified on Windows with Python 3.13.13. Skip environment creation if .venv already exists. From the repository root in PowerShell, run the following commands. Using the environment's Python directly avoids needing to activate it.
 
 ```powershell
-py -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pytest
 .\.venv\Scripts\python.exe -m streamlit run app.py
@@ -19,7 +19,7 @@ In a separate terminal, preview the benchmark fixture with:
 .\.venv\Scripts\python.exe benchmark.py
 ```
 
-The project includes the shared problem and result models, common validation and scoring functions, and two implemented algorithms: Hill Climbing and Dynamic Programming (DP). Hill Climbing is used as a heuristic optimization method, while DP provides the exact optimal solution as a reference. Simulated Annealing and the Genetic Algorithm are being developed by the other team members. The Streamlit application and benchmark will be integrated with the algorithms to support the final experimental comparison.
+Open the local URL printed by Streamlit (typically http://localhost:8501) to use **Knapsack Optimization Lab**. All four solvers are available in Algorithm Explorer and Comparison Lab. Select Simulated Annealing for recorded replay. Hill Climbing takes only the budget and seed. Genetic controls include population size, crossover rate, per-gene mutation rate, tournament size and elitism. DP is skipped above 1,000,000 table cells. The standalone benchmark entry point currently displays mock data. See the [application notes](report/application_notes.md) for the live demo and the [Simulated Annealing notes](report/simulated_annealing_notes.md) for the search method.
 
 ## Project structure and ownership
 
@@ -28,8 +28,8 @@ The project includes the shared problem and result models, common validation and
 | `core/` | Shared problem, result and validation contracts |
 | `algorithms/` | Four solver entry points |
 | `data/` | Example problem, mock results and future inputs |
-| `app.py` | Streamlit starter |
-| `benchmark.py` | Mock benchmark entry point |
+| `app.py`, `lab/` | Streamlit application and interactive visualization modules |
+| `benchmark.py` | Real benchmark API and mock-only command line preview |
 | `tests/` | Correctness tests |
 | `results/`, `report/`, `presentation/` | Future experiment outputs and coursework |
 | `requirements.txt`, `AGENTS.md` | Python dependencies and development rules |
@@ -37,10 +37,14 @@ The project includes the shared problem and result models, common validation and
 | Owner | Independent work |
 | --- | --- |
 | Person 1 | Model the problem mathematically, implement Hill Climbing and DP, and draft the report. |
-| Person 2 | Implement Simulated Annealing, build the Streamlit UI with mock results, plan algorithm integration, and prepare the presentation. |
+| Person 2 | Implement Simulated Annealing, build the Streamlit lab and integrate available algorithms, and prepare the presentation. |
 | Person 3 | Implement the Genetic Algorithm, develop benchmarking with mock rows, extend correctness tests, and plan experimental evaluation. |
 
-Once the foundation is shared, each student can work on their own Git branch from the same baseline. Coordinate edits to the shared contracts before updating callers. Person 2 can import `MOCK_RESULTS` in the app. Person 3 can import `mock_benchmark_rows()` to develop tables and plots without invoking unfinished solvers. Keep every mock row out of experimental outputs.
+See the [integration notes](report/integration_notes.md) for the verification record, benchmark workflow and remaining coursework. Run a small real integration check with the following command. It writes temporary CSVs and charts through Pytest. Keep mock fixtures separate from all study outputs.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q -s tests/test_integration.py::test_benchmark_smoke
+```
 
 ## Shared interfaces
 
@@ -48,7 +52,7 @@ Once the foundation is shared, each student can work on their own Git branch fro
 
 `core.models` provides `validate_problem_inputs(weights, values, capacity)` and `validate_solution(solution, item_count)`. `core.problem` provides `total_weight(problem, solution)`, `total_value(problem, solution)` and `is_feasible(problem, solution)`. Scoring accepts over-capacity vectors so the algorithms can measure them. Feasibility is inclusive of capacity.
 
-Each heuristic takes `(problem, max_evaluations, seed=None, **parameters)` and returns `AlgorithmResult`. The budget is a nonnegative integer. A zero budget returns the all-zero vector with zero evaluations. Use a per-run random generator initialized with the supplied seed. Pass algorithm-specific options by keyword and document them in the corresponding solver when implemented.
+Each heuristic takes `(problem, max_evaluations, seed=None, **parameters)` and returns `AlgorithmResult`. The budget is a nonnegative integer. A zero budget returns the all-zero vector with zero evaluations. Use a per-run random generator initialized with the supplied seed. Pass algorithm-specific options by keyword and document them in the corresponding solver for reproducibility.
 
 `AlgorithmResult` stores the binary `solution`, its `total_weight` and `total_value`, `evaluations`, `infeasible_evaluations`, `elapsed_seconds`, and `best_value_history`. Call `result.validate_for(problem)` before returning from each solver and when consuming results. Measure elapsed wall-clock time with `time.perf_counter()` around the solver, including initialization and final solution construction.
 
@@ -69,4 +73,4 @@ The example uses weights `(2, 3, 4)`, values `(3, 5, 6)` and capacity 5. The opt
 - Set parameter choices before final runs. Record instance identifiers, generation seeds, solver seeds, parameters, budgets and machine details. Repeat each stochastic solver with the same list of seeds.
 - Report best feasible value, median and interquartile range across runs, elapsed time and infeasible rate when evaluations are positive. Compare best-so-far values at shared evaluation checkpoints and report evaluation counts for early stops.
 - Where DP is feasible, report the relative optimality gap as `(optimum - heuristic_value) / optimum` for positive optima. For optimum zero, a correct feasible result has gap zero. Record instances skipped by DP and keep gaps unavailable for them. Report DP runtime separately from heuristic budget curves.
-- Save real runs in `results/` once the algorithms are implemented. All timings, evaluation counts and histories in the mock fixture are synthetic.
+- Save real runs in `results/` after the study design is agreed. All timings, evaluation counts and histories in the mock fixture are synthetic.

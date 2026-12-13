@@ -1,4 +1,8 @@
+import random
+import time
+
 from core.models import AlgorithmResult, KnapsackProblem
+from core.problem import total_weight, total_value, is_feasible
 
 
 def hill_climbing(
@@ -8,4 +12,52 @@ def hill_climbing(
     **parameters: object,
 ) -> AlgorithmResult:
     """Search within the evaluation budget using the shared counting rules."""
-    raise NotImplementedError("hill climbing is pending implementation.")
+    if type(max_evaluations) is not int or max_evaluations < 0:
+        raise ValueError("max_evaluations must be a nonnegative integer.")
+
+    if seed is not None and type(seed) is not int:
+        raise ValueError("seed must be an integer or None.")
+    if parameters:
+        raise ValueError("Hill Climbing accepts only the budget and seed.")
+
+    start_time = time.perf_counter()
+    rng = random.Random(seed)
+
+    best_solution = (0,) * problem.item_count
+    best_value = 0
+    evaluations = 0
+    infeasible_evaluations = 0
+    history = [(0, 0)]
+
+    while evaluations < max_evaluations:
+        neighbor = list(best_solution)
+
+        index = rng.randrange(problem.item_count)
+        neighbor[index] = 1 - neighbor[index]
+        neighbor = tuple(neighbor)
+
+        evaluations += 1
+
+        if not is_feasible(problem, neighbor):
+            infeasible_evaluations += 1
+            continue
+
+        neighbor_value = total_value(problem, neighbor)
+
+        if neighbor_value > best_value:
+            best_solution = neighbor
+            best_value = neighbor_value
+            history.append((evaluations, best_value))
+
+    result = AlgorithmResult(
+        solution=best_solution,
+        total_weight=total_weight(problem, best_solution),
+        total_value=best_value,
+        evaluations=evaluations,
+        infeasible_evaluations=infeasible_evaluations,
+        elapsed_seconds=time.perf_counter() - start_time,
+        best_value_history=tuple(history),
+    )
+
+    result.validate_for(problem)
+    return result
