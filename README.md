@@ -4,7 +4,7 @@ Compare Hill Climbing, Simulated Annealing and a Genetic Algorithm on the 0-1 Kn
 
 ## Windows setup
 
-Use Python 3.11 or later. From the repository root in PowerShell, run the following commands. Using the environment's Python directly avoids needing to activate it.
+Use Python 3.15 or later. From the repository root in PowerShell, run the following commands. Using the environment's Python directly avoids needing to activate it.
 
 ```powershell
 py -m venv .venv
@@ -19,7 +19,7 @@ In a separate terminal, preview the benchmark fixture with:
 .\.venv\Scripts\python.exe benchmark.py
 ```
 
-Both entry points display mock data. All four solver functions currently raise `NotImplementedError`.
+The project includes the shared problem and result models, common validation and scoring functions, and two implemented algorithms: Hill Climbing and Dynamic Programming (DP). Hill Climbing is used as a heuristic optimization method, while DP provides the exact optimal solution as a reference. Simulated Annealing and the Genetic Algorithm are being developed by the other team members. The Streamlit application and benchmark will be integrated with the algorithms to support the final experimental comparison.
 
 ## Project structure and ownership
 
