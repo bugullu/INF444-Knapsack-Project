@@ -1,0 +1,106 @@
+{
+  "study_type": "final_experiment",
+  "generator_seed": 20261214,
+  "item_counts": [
+    20,
+    50,
+    100,
+    150
+  ],
+  "nominal_capacity_ratios": [
+    0.3,
+    0.5,
+    0.7
+  ],
+  "instances_per_setting": 3,
+  "problem_instance_count": 36,
+  "solver_seeds": [
+    11,
+    22,
+    33
+  ],
+  "max_evaluations": 1000,
+  "expected_heuristic_rows": 324,
+  "actual_heuristic_rows": 324,
+  "dp_reference_rows": 36,
+  "all_dp_exact": true,
+  "ga_parameter_pilot_summary": [
+    {
+      "configuration": "balanced_default",
+      "runs": 90,
+      "problem_instances": 18,
+      "mean_optimality_gap_percent": 16.59300651075394,
+      "median_optimality_gap_percent": 14.859258872729171,
+      "gap_std_percent": 13.213057456244004,
+      "exact_optimum_rate_percent": 8.88888888888889,
+      "mean_runtime_ms": 20.953189244457665
+    },
+    {
+      "configuration": "explorative",
+      "runs": 90,
+      "problem_instances": 18,
+      "mean_optimality_gap_percent": 17.644803773864314,
+      "median_optimality_gap_percent": 15.475037045480452,
+      "gap_std_percent": 13.080937214002107,
+      "exact_optimum_rate_percent": 3.3333333333333335,
+      "mean_runtime_ms": 19.727129833356432
+    },
+    {
+      "configuration": "exploitative",
+      "runs": 90,
+      "problem_instances": 18,
+      "mean_optimality_gap_percent": 17.730214449457325,
+      "median_optimality_gap_percent": 17.71004942339374,
+      "gap_std_percent": 12.540503478279836,
+      "exact_optimum_rate_percent": 5.555555555555555,
+      "mean_runtime_ms": 20.347192933321722
+    }
+  ],
+  "algorithm_parameters": {
+    "Hill Climbing": {},
+    "Simulated Annealing": {
+      "initial_temperature": 10.0,
+      "cooling_rate": 0.993,
+      "cooling_schedule": "geometric",
+      "stopping_temperature": 1e-09
+    },
+    "Genetic Algorithm": {
+      "population_size": 40,
+      "crossover_rate": 0.8,
+      "mutation_rate": "1/n",
+      "tournament_size": 3,
+      "elitism": 1
+    }
+  },
+  "resolved_ga_mutation_rate": "1 / item_count per instance",
+  "environment": {
+    "python_version": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "processor": null,
+    "logical_cpu_count": 5
+  },
+  "plots": [
+    "results/final_study/plots/gap_by_size_and_capacity.png",
+    "results/final_study/plots/quality_by_size_and_capacity.png",
+    "results/final_study/plots/runtime_by_size_and_capacity.png",
+    "results/final_study/plots/memory_by_size_and_capacity.png",
+    "results/final_study/plots/infeasible_rate_by_size_and_capacity.png",
+    "results/final_study/plots/convergence_sizes_20_100.png",
+    "results/final_study/plots/convergence_sizes_50_150.png",
+    "results/final_study/plots/per_instance/solution_quality.png",
+    "results/final_study/plots/per_instance/execution_time.png",
+    "results/final_study/plots/per_instance/optimality_gap.png",
+    "results/final_study/plots/per_instance/peak_memory.png",
+    "results/final_study/plots/per_instance/infeasible_rate.png"
+  ],
+  "notes": [
+    "All three heuristics use the same 1,000-candidate evaluation budget and solver seeds.",
+    "SA uses geometric cooling_rate=0.993 and stopping_temperature=1e-9 so the budget is reached.",
+    "Runtime is recorded in untraced solver runs. Peak Python allocation is measured in separate deterministic replays using seed 11 for each instance and algorithm.",
+    "For each heuristic, 36 memory samples are recorded (one per problem instance); the other two solver-seed rows per instance have a blank memory field.",
+    "Dynamic Programming is run once per instance for the exact optimum; its runtime and peak Python allocation are reported separately and are not budget-matched.",
+    "Memory values are Python tracemalloc allocations, not whole-process resident memory.",
+    "Problem generator uses integer weights uniformly sampled from [1,20] and values from [1,30].",
+    "Final study ran in Python 3.13.5 on Linux x86_64 with 5 logical CPUs reported; runtime values are environment-dependent."
+  ]
+}
