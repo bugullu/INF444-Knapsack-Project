@@ -1,0 +1,88 @@
+
+.stMainBlockContainer{max-width:94rem;padding:3.6rem clamp(1.4rem,3.4vw,4rem) 3rem}
+.stApp{--muted:#a5b6cb;--line:#21324a;--accent:#2dd4bf;--surface:#111c2e;font-variant-numeric:tabular-nums}
+.stSidebar{border-right:1px solid var(--line);background:#0c1626}
+.lab-brand{display:flex;align-items:center;gap:13px;font-size:1.09rem;line-height:1.24;margin:0 0 24px}
+.lab-mark{color:var(--accent);font-size:1.3rem;font-weight:800;border:1px solid #2b766f;border-radius:12px;padding:10px;background:#103233}
+.st-key-workspace_navigation button{justify-content:flex-start;text-align:left;background:transparent;border:0;padding:.7rem .9rem;color:#b4c4d9}
+.st-key-workspace_navigation button[kind="primary"],.st-key-workspace_navigation button:hover{background:#123337;color:#62ebd9}
+.st-key-workspace_navigation button p{font-weight:550}
+.stMain button[kind="primary"]{color:#05191a;background:var(--accent);border-color:transparent;font-weight:700}
+.stMain button[kind="primary"]:hover{background:#75efdc}
+.stMain button[kind="primary"] p{font-weight:650}
+.stMain button[kind="secondary"]{background:#132137;border-color:#293952}
+button[role=tab][aria-selected=true] p{color:var(--accent)}
+.lab-heading h1,.hero h1,.paper h1{padding:0;letter-spacing:-.045em;font-weight:700;line-height:1.08;text-wrap:balance}
+.lab-heading h1,.paper h1{font-size:clamp(2rem,3.2vw,3.25rem)}
+.lab-heading p,.hero p,.paper p{margin:.55rem 0 .3rem;color:var(--muted);font-size:1.09rem;line-height:1.48}
+.stMain h3{font-size:1.38rem;letter-spacing:-.025em;padding:.25rem 0}
+.eyebrow{font:600 .8rem/1.5 monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:.7rem}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:1rem}
+.hero h1{font-size:clamp(2.65rem,4.65vw,5rem);margin:1rem 0}
+.hero em{color:var(--accent);font-style:normal}
+.hero p{max-width:41ch;font-size:clamp(1rem,1.32vw,1.3rem)}
+.hero svg{width:100%;max-height:40vh}
+.method-list{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem 2rem;margin:1.7rem 0 1rem;border-top:1px solid var(--line);padding-top:1.6rem}
+.method-list article{border-left:3px solid var(--ink);padding-left:1rem}
+.method-list b,.method-title{font-size:1.18rem;letter-spacing:-.015em;color:var(--ink)}
+.method-list p,.lab-note{margin:.2rem 0 0;color:var(--muted);line-height:1.45}
+.finding{background:var(--surface);padding:1.25rem 1.5rem;border-radius:14px;font-size:1.14rem;line-height:1.45}
+.finding b,.lab-best b,.lab-selected,.lab-label-accept{color:var(--accent)}
+.lab-value,.lab-fig-label,.verdict{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+.lab-value strong{font-size:1.3rem;letter-spacing:-.025em}
+.lab-item-data{color:#b5c4d9;margin:.7rem 0 .3rem;font-size:1.02rem;line-height:1.7;overflow-wrap:anywhere}
+.lab-item-data b{margin-left:.3rem;color:#F1F5F9;font-size:1.1rem}
+.item-chip{display:inline-grid;place-items:center;width:2.35rem;height:2.35rem;color:#081121;background:var(--ink);font-weight:800;border-radius:9px}
+.lab-fig,.instrument{background:var(--surface);border-radius:14px;padding:1rem 1.2rem}
+.lab-fig svg{width:100%;display:block;overflow:visible;margin:.35rem 0}
+.lab-fig-label,.lab-bar-legend,.lab-idle{color:#b9cadd;font-size:.95rem}
+.lab-bar-legend{display:flex;gap:1rem;flex-wrap:wrap}
+.lab-swatch{display:inline-block;width:.72rem;height:.72rem;border-radius:3px;margin-right:.35rem}
+.lab-label-reject{color:#fda4af}
+.lab-readout,.pathway{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.3rem,1fr));gap:1rem;padding:.6rem 0}
+.lab-readout span,.pathway small{display:block;color:var(--muted);font-size:.94rem}
+.lab-readout b,.pathway b{display:block;font-size:1.65rem;line-height:1.4;letter-spacing:-.035em;overflow-wrap:anywhere}
+.lab-current b{color:#93c5fd}
+.instrument{border-top:3px solid var(--ink)}
+.verdict strong{color:var(--ink);font-size:1.25rem}
+.pathway{margin:.5rem 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pathway b{font-size:clamp(1.45rem,2.2vw,2.45rem)}
+.pathway div+div{border-left:1px solid #31455f;padding-left:.9rem}
+.scenario{border-top:2px solid var(--ink);padding-top:.9rem}
+.scenario p{min-height:2.4em;margin:.55rem 0;color:#c9d6e8}
+.ruler{height:7px;background:#263a54;border-radius:4px;margin:.8rem 0}
+.ruler i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.lab-table{width:100%;border-collapse:collapse;font-size:1rem}
+.lab-table th,.lab-table td{text-align:right;padding:.72rem .45rem!important;border:0!important;border-bottom:1px solid var(--line)!important}
+.lab-table th{color:var(--muted);font-weight:500}
+.lab-table :is(th,td):first-child{text-align:left}
+.stPlotlyChart{border-radius:14px;overflow:hidden}
+@media(max-height:780px){.stMainBlockContainer{padding-top:3rem}.hero svg{max-height:34vh}.hero h1{font-size:3.2rem}.method-list{margin:.6rem 0;gap:.85rem;padding-top:1rem}.lab-brand{margin-bottom:8px}}
+@media(max-width:800px){.hero,.method-list{grid-template-columns:1fr}.pathway{grid-template-columns:1fr 1fr}.hero svg{max-height:230px}}
+
+
+.st-key-study_link,.st-key-console,[class*="st-key-piece_"]{background:var(--surface);padding:1.1rem;border-radius:14px}
+[class*="st-key-piece_"]{padding:.8rem}
+[class*="st-key-piece_"]:has(.lab-selected){box-shadow:inset 0 0 0 1px #229c91}
+.st-key-study_link .eyebrow{margin:0 0 .25rem}
+.st-key-workspace_navigation button{gap:.75rem}
+.st-key-workspace_navigation button > div{width:100%;justify-content:flex-start}
+
+.st-key-workspace_navigation button{justify-content:flex-start!important;padding-left:1.1rem!important}
+.st-key-workspace_navigation button p{text-align:left!important}
+.st-key-workspace_navigation [data-testid="stVerticalBlock"]{gap:.32rem}
+.lab-readout:has(div:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}
+.lab-readout span{font-size:.9rem}
+.st-key-manual .lab-fig svg{margin:1rem 0;min-height:60px}
+.st-key-manual .lab-fig-label{font-size:1.1rem}
+.st-key-manual .lab-fig{padding:1.3rem}
+
+.st-key-console .method-title{margin:.35rem 0}
+@media(max-height:780px){.stSidebar .stVerticalBlock{gap:.5rem}.st-key-workspace_navigation button{padding-block:.42rem}}
+@media(max-height:780px){
+.stMain .lab-heading p{font-size:1rem}
+.stMain .stMainBlockContainer{padding-top:2.8rem}
+.st-key-console{padding:.9rem}
+.st-key-console .lab-note{font-size:.93rem}
+.stSidebar .lab-brand{margin-bottom:.3rem}
+}
