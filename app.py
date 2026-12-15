@@ -2,11 +2,13 @@
 
 import streamlit as st
 
+from lab.i18n import dimensions, french, problem_name, tr
+
 from lab.domain import probe_solvers
 from lab.explorer import explorer
 from lab.pages import builder, comparison, overview, scenario_lab
 from lab.state import initialize
-from lab.ui import PROJECTOR, STYLES, navigate
+from lab.ui import FRENCH_STYLES, PROJECTOR, STYLES, navigate
 from lab.research import research
 
 PAGES = ("Overview", "Problem Builder", "Algorithm Explorer", "Comparison Lab", "Scenario Lab", "Research Results")
@@ -18,8 +20,10 @@ def solver_statuses():
 
 
 def main():
-    st.set_page_config(page_title="Knapsack Optimization Lab", layout="wide", initial_sidebar_state="expanded")
+    st.set_page_config(page_title=tr("Knapsack Optimization Lab"), layout="wide", initial_sidebar_state="expanded")
     st.markdown(STYLES, unsafe_allow_html=True)
+    if french():
+        st.markdown(FRENCH_STYLES, unsafe_allow_html=True)
     state = st.session_state
     initialize(state)
     statuses = solver_statuses()
@@ -27,23 +31,26 @@ def main():
     with st.sidebar:
         st.markdown(
             '<div class="lab-brand"><span class="lab-mark">0–1</span>'
-            '<span>Knapsack<br><b>Optimization Lab</b></span></div>',
+            + ('<span>Laboratoire d’optimisation<br><b>du sac à dos</b></span></div>' if french()
+               else '<span>Knapsack<br><b>Optimization Lab</b></span></div>'),
             unsafe_allow_html=True,
         )
         with st.container(key="workspace_navigation"):
             icons = ("home", "inventory_2", "science", "monitoring", "grid_view", "auto_stories")
             for name, icon in zip(PAGES, icons):
-                st.button(name, key=f"nav_{name}", icon=f":material/{icon}:", type="primary" if page == name else "secondary",
+                st.button(tr(name), key=f"nav_{name}", icon=f":material/{icon}:", type="primary" if page == name else "secondary",
                           width="stretch", on_click=navigate, args=(name,))
         st.space("small")
-        st.caption("ACTIVE PROBLEM")
-        st.markdown(f"**{state.problem_label}**")
-        st.caption(f"{state.problem.item_count} items · capacity {state.problem.capacity:,}")
+        st.caption(tr("ACTIVE PROBLEM"))
+        st.markdown(f"**{problem_name(state.problem_label)}**")
+        st.caption(dimensions(state.problem))
         st.space("small")
-        if st.toggle("Presentation mode", key="projector"):
+        st.radio("Langue / Language", ("FR", "EN"), horizontal=True, key="language",
+                 label_visibility="collapsed")
+        if st.toggle(tr("Presentation mode"), key="projector"):
             st.markdown(PROJECTOR, unsafe_allow_html=True)
         else:
-            st.caption("INF444 · Artificial Intelligence")
+            st.caption(tr("INF444 · Artificial Intelligence"))
 
     problem = state.problem
     if page == "Overview":
