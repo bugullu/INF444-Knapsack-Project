@@ -6,6 +6,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from lab.i18n import error_text, tr
+
 from lab.charts import layout
 from lab.domain import SOLVERS
 from lab.ui import plot
@@ -69,56 +71,57 @@ def research():
     try:
         runs, checkpoints = load_study()
     except (OSError, ValueError, KeyError) as error:
-        st.error(f"Final study unavailable. {error}")
+        st.error(f"{tr('Final study unavailable.')} {error_text(error)}")
         return
     stats = summarize(runs)
     st.markdown(
-        '<div class="paper"><div class="eyebrow">Research results &nbsp; / &nbsp; Final study</div>'
-        '<h1>How close can search get?</h1><p>36 synthetic instances · 324 saved runs · '
-        '1,000 evaluations each · Dynamic Programming supplied every optimum.</p></div>',
+        f'<div class="paper"><div class="eyebrow">{tr("Research results &nbsp; / &nbsp; Final study")}</div>'
+        f'<h1>{tr("How close can search get?")}</h1>'
+        f'<p>{tr("36 synthetic instances · 324 saved runs · 1,000 evaluations each · Dynamic Programming supplied every optimum.")}</p></div>',
         unsafe_allow_html=True)
-    view = st.radio("Study figure", ["Optimality gap", "Problem size", "Capacity", "Convergence", "Resources"],
-                    horizontal=True, label_visibility="collapsed")
+    views = ["Optimality gap", "Problem size", "Capacity", "Convergence", "Resources"]
+    view = st.radio(tr("Study figure"), views,
+                    key="study_view", format_func={k: tr(k) for k in views}.get, horizontal=True, label_visibility="collapsed")
     if view == "Resources":
-        st.subheader("Hill Climbing used the least time and Python memory")
+        st.subheader(tr("Hill Climbing used the least time and Python memory"))
         left, right = st.columns(2)
         with left:
             plot(bars(stats.sort_values("runtime"), "runtime", "Median runtime (ms)", "", 3), "time")
         with right:
             plot(bars(stats.sort_values("allocation"), "allocation", "Mean peak allocation (KiB)", ""), "memory")
-        st.write("Peak Python allocation was tracked with tracemalloc in 36 separate seed-11 replays per method. "
-                 "Total process memory was outside the measurement. Timings exclude memory tracing.")
+        st.write(tr("Peak Python allocation was tracked with tracemalloc in 36 separate seed-11 replays per method. "
+                 "Total process memory was outside the measurement. Timings exclude memory tracing."))
     elif view == "Optimality gap":
-        st.subheader("Annealing came closest on average")
+        st.subheader(tr("Annealing came closest on average"))
         plot(bars(stats, "gap", "Mean gap to the exact optimum · lower is better", "%"), "gap")
-        st.markdown(f"**Genetic Algorithm** reached the exact optimum most often "
-                    f"({stats.loc['Genetic Algorithm', 'exact']:.2f}% of runs). "
-                    f"**Simulated Annealing** matched it in {stats.loc['Simulated Annealing', 'exact']:.2f}% "
-                    "of runs and had smaller misses on average.")
+        st.markdown(tr(
+            "**Genetic Algorithm** reached the exact optimum most often ({:.2f}% of runs). "
+            "**Simulated Annealing** matched it in {:.2f}% of runs and had smaller misses on average.",
+            stats.loc["Genetic Algorithm", "exact"], stats.loc["Simulated Annealing", "exact"]))
     elif view == "Convergence":
-        st.subheader("How quickly did each search improve?")
+        st.subheader(tr("How quickly did each search improve?"))
         plot(quality_lines(checkpoints, "checkpoint", "quality_percent", "Evaluations"), "study_curve")
-        st.write("Each point averages 108 runs per method. The study recorded best feasible values every 50 evaluations.")
+        st.write(tr("Each point averages 108 runs per method. The study recorded best feasible values every 50 evaluations."))
     else:
         size = view == "Problem size"
-        st.subheader("The genetic search lost ground on larger problems" if size
-                     else "All three methods improved with more room")
+        st.subheader(tr("The genetic search lost ground on larger problems") if size
+                     else tr("All three methods improved with more room"))
         plot(quality_lines(runs, "item_count" if size else "nominal_capacity_ratio",
                            "solution_quality_percent", "Number of items" if size
                            else "Target capacity / total item weight"), "study_quality")
-        st.write("Each size averages 27 runs per method across three capacity ratios." if size else
-                 "Each ratio averages 36 runs per method across four sizes. Capacity was rounded to a whole weight.")
-    with st.expander("Study design, limitations and source files"):
-        st.write("These saved results are independent of live runs. Each size and ratio pair used three synthetic "
+        st.write(tr("Each size averages 27 runs per method across three capacity ratios.") if size else
+                 tr("Each ratio averages 36 runs per method across four sizes. Capacity was rounded to a whole weight."))
+    with st.expander(tr("Study design, limitations and source files")):
+        st.write(tr("These saved results are independent of live runs. Each size and ratio pair used three synthetic "
                  "instances and seeds 11, 22 and 33. The sample and settings limit generalization. "
-                 "Timings depend on the study machine (Linux, Python 3.13.5). DP used table states outside the candidate budget.")
-        st.write("Annealing started at 10. Study cooling was geometric at 0.993 with a 1e−9 stop. "
+                 "Timings depend on the study machine (Linux, Python 3.13.5). DP used table states outside the candidate budget."))
+        st.write(tr("Annealing started at 10. Study cooling was geometric at 0.993 with a 1e−9 stop. "
                  "Live defaults use 0.99 and 0.01 and can stop early. The GA pilot compared three configurations "
-                 "and selected population 40, crossover 0.8, mutation 1/n, tournament 3 and one elite.")
-        st.dataframe(stats.rename(columns={"gap": "Mean gap (%)", "exact": "Exact hits (%)",
-                                           "runtime": "Median ms", "allocation": "Mean peak KiB"}))
+                 "and selected population 40, crossover 0.8, mutation 1/n, tournament 3 and one elite."))
+        st.dataframe(stats.rename(index=tr).rename_axis(tr("Algorithm")).rename(columns={"gap": "Mean gap (%)", "exact": "Exact hits (%)",
+                                           "runtime": "Median ms", "allocation": "Mean peak KiB"}).rename(columns=tr))
         for name in FILES:
             path = STUDY / name
             if path.is_file():
-                st.download_button(name, path.read_bytes(), file_name=name, on_click="ignore")
+                st.download_button(tr("Download {}", name), path.read_bytes(), file_name=name, on_click="ignore")
 

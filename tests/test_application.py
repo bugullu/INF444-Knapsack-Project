@@ -165,7 +165,8 @@ def test_state_invalidates_only_when_problem_changes():
 
 
 def app():
-    return AppTest.from_file(Path(__file__).resolve().parents[1] / "app.py", default_timeout=25).run()
+    at = AppTest.from_file(Path(__file__).resolve().parents[1] / "app.py", default_timeout=25).run()
+    return at.radio(key="language").set_value("EN").run()
 
 
 def goto(at, page):
