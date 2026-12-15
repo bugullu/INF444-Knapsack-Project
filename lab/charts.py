@@ -4,23 +4,22 @@ import plotly.graph_objects as go
 
 from lab.domain import SOLVERS, convergence_points, probability
 
-TEAL = "#47e4ce"
-BLUE = "#72aaff"
-PURPLE = "#c19aff"
-AMBER = "#ffc879"
+TEAL = SOLVERS["annealing"].color
+BLUE = SOLVERS["dp"].color
+AMBER = SOLVERS["hill"].color
 OUTCOMES = {
     "accepted_improving": ("Accepted improvement", TEAL, "triangle-up"),
-    "accepted_equal": ("Accepted tie", BLUE, "circle-open"),
-    "accepted_worsening": ("Accepted loss", PURPLE, "triangle-down"),
+    "accepted_equal": ("Accepted tie", "#85c7c1", "circle-open"),
+    "accepted_worsening": ("Accepted loss", "#fbc579", "triangle-down"),
     "rejected_worsening": ("Rejected loss", AMBER, "x"),
     "infeasible": ("Infeasible", "#ff8596", "diamond-open"),
 }
 
 
-def layout(fig, x="", y="", height=285, legend=True):
+def layout(fig, x="", y="", height=342, legend=True):
     fig.update_layout(
-        template="plotly_dark", paper_bgcolor="#101c2e", plot_bgcolor="#101c2e",
-        font=dict(family="Arial, sans-serif", color="#e4edf9", size=14),
+        template="plotly_dark", paper_bgcolor="#111C2E", plot_bgcolor="#111C2E",
+        font=dict(family="Arial, sans-serif", color="#F1F5F9", size=15),
         height=height, margin=dict(l=28, r=24, t=34, b=36),
         legend=dict(orientation="h", y=1.02, x=0, xanchor="left", yanchor="bottom"),
         showlegend=legend, xaxis_title=x, yaxis_title=y,
@@ -38,15 +37,18 @@ def convergence(series, optimum=None, reference=None):
         if points:
             fig.add_scatter(
                 x=[point[0] for point in points], y=[point[1] for point in points],
-                name=label, mode="lines+markers", line=dict(color=color, shape="hv", width=3),
+                name=label, mode="lines+markers",
+                line=dict(color=color, shape="hv", width=3, dash="dot" if label == "Configuration B" else "solid"),
                 marker=dict(size=5), hovertemplate="Evaluation %{x}<br>Best value %{y}<extra>%{fullData.name}</extra>",
             )
+    if len(series) > 1:
+        fig.update_layout(hovermode="x unified")
     if optimum is not None:
-        fig.add_hline(y=optimum, line_dash="dash", line_color="#edf4fe", line_width=7,
+        fig.add_hline(y=optimum, line_dash="dash", line_color=BLUE, line_width=2.5,
                       layer="below", opacity=0.78,
-                      annotation_text=f"Exact optimum · {optimum}", annotation_position="top right",
+                      annotation_text=f"Exact optimum · {optimum}", annotation_position="bottom right", annotation_font_color=BLUE,
                       annotation_bgcolor="#17283f", annotation_borderpad=4)
-    return layout(fig, "Cumulative evaluations", "Best feasible value")
+    return layout(fig, "Cumulative evaluations", "Best feasible value", 390)
 
 
 def trace_values(steps, selected=None):
@@ -101,7 +103,7 @@ def acceptance_curve(temperature, loss):
     fig.update_xaxes(type="log", dtick=1)
     fig.add_vline(x=temperature, line_color=AMBER, line_dash="dot", opacity=0.8)
     fig.update_yaxes(tickformat=".0%", range=[-0.025, 1.06])
-    return layout(fig, "Temperature (log scale)", "Acceptance probability", 315)
+    return layout(fig, "Temperature (log scale)", "Acceptance probability", 410)
 
 
 def comparison_bars(runs, runtime=False):
@@ -113,4 +115,4 @@ def comparison_bars(runs, runtime=False):
     ))
     fig.update_yaxes(autorange="reversed")
     return layout(fig, "Elapsed time (ms)" if runtime else "Best feasible value",
-                  height=max(190, 95 + 53 * len(runs)), legend=False)
+                  height=max(245, 110 + 53 * len(runs)), legend=False)

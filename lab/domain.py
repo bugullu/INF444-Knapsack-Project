@@ -31,10 +31,10 @@ class Solver:
 
 
 SOLVERS = {
-    "hill": Solver("Hill Climbing", "#72aaff", "Local search that improves a candidate solution.", hill_climbing),
-    "annealing": Solver("Simulated Annealing", "#47e4ce", "Temperature-controlled search that can accept losses.", simulated_annealing),
-    "genetic": Solver("Genetic Algorithm", "#c19aff", "Population search using selection and variation.", genetic_algorithm),
-    "dp": Solver("Dynamic Programming", "#e3edf9", "Exact reference based on item and capacity states.", dynamic_programming, True),
+    "hill": Solver("Hill Climbing", "#F59E0B", "Local search that improves a candidate solution.", hill_climbing),
+    "annealing": Solver("Simulated Annealing", "#2DD4BF", "Temperature-controlled search that can accept losses.", simulated_annealing),
+    "genetic": Solver("Genetic Algorithm", "#A78BFA", "Population search using selection and variation.", genetic_algorithm),
+    "dp": Solver("Dynamic Programming", "#93C5FD", "Exact reference based on item and capacity states.", dynamic_programming, True),
 }
 
 

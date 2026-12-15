@@ -12,12 +12,13 @@ from lab.domain import (
     comparison_rows, create_problem, exact_cells, exact_reference, generate_problem,
     manual_solution, run_comparison, scenarios, validate_settings,
 )
-from lab.state import genetic_controls, annealing_controls, remember, run_inputs, set_problem
-from lab.ui import heading, item_rows, navigate, packing_panel, plot, readout, weight_container
+from lab.figure import packing_figure
+from lab.research import load_study, summarize
+from lab.state import annealing_controls, genetic_controls, remember, run_inputs, set_problem
+from lab.ui import ITEM_COLORS, heading, item_rows, navigate, packing_panel, plot, weight_container
 
 
 def overview(problem, statuses):
-    heading("Knapsack Optimization Lab", "Build an instance, test a packing, and inspect how the search makes decisions.")
     state = st.session_state
     known = []
     if problem == EXAMPLE_PROBLEM:
@@ -36,42 +37,48 @@ def overview(problem, statuses):
     if state.selected_items and manual_weight <= problem.capacity:
         known.append((manual_value, manual, "Feasible manual packing"))
 
-    left, right = st.columns([1.85, 1], gap="medium")
-    with left, st.container(border=True):
-        st.subheader(state.problem_label)
-        best, bits, source = max(known, key=lambda item: (item[0], item[2].startswith("Exact")),
-                                 default=(None, (0,) * problem.item_count, "No feasible packing recorded"))
-        selected_weight = sum(weight * bit for weight, bit in zip(problem.weights, bits))
-        readout([("Problem items", problem.item_count, ""), ("Capacity", f"{problem.capacity:,}", ""),
-                 ("Available value", f"{sum(problem.values):,}", ""),
-                 ("Best known value", "—" if best is None else f"{best:,}", "lab-best")])
-        st.caption(source)
-        weight_container(problem, bits, selected_weight)
-        for col, page, label in zip(
-            st.columns(3), ("Problem Builder", "Algorithm Explorer", "Comparison Lab"),
-            ("Build problem", "Run solver", "Compare runs"),
-        ):
-            col.button(label, on_click=navigate, args=(page,), width="stretch",
-                       type="primary" if page == "Algorithm Explorer" else "secondary")
-    with right, st.container(border=True):
-        st.subheader("Solver availability")
-        for key, solver in SOLVERS.items():
-            status = statuses[key]
-            css = "lab-positive" if status == "Available" else ""
-            st.markdown(
-                f'<div class="lab-method"><span class="lab-dot" style="background:{solver.color}"></span>'
-                f'<b>{solver.label}</b><span class="lab-status {css}">{status}</span></div>',
-                unsafe_allow_html=True,
-            )
+    st.markdown(
+        '<div class="hero"><div><div class="eyebrow">0–1 Knapsack &nbsp; / &nbsp; Interactive lab</div>'
+        '<h1>Limited space.<br><em>Maximum value.</em></h1>'
+        '<p>Each item goes in once or stays out. Which combination gives the highest value '
+        'without exceeding the weight limit?</p></div>' + packing_figure() + '</div>',
+        unsafe_allow_html=True)
+    for col, page, label in zip(st.columns(3), ("Problem Builder", "Algorithm Explorer", "Comparison Lab"),
+                                ("Build a problem", "Explore algorithms", "Compare strategies")):
+        col.button(label, on_click=navigate, args=(page,), width="stretch",
+                   type="primary" if page == "Algorithm Explorer" else "secondary")
+    descriptions = {
+        "hill": "Flip one choice at a time. Keep only improvements.",
+        "annealing": "Accept an occasional loss to escape a local optimum.",
+        "genetic": "Combine and mutate packings across generations.",
+        "dp": "Find the exact optimum by solving smaller capacities.",
+    }
+    methods = "".join(
+        f'<article style="--ink:{solver.color}"><b>{solver.label}</b>'
+        f'<p>{descriptions[key] if statuses[key] == "Available" else statuses[key]}</p></article>'
+        for key, solver in SOLVERS.items())
+    st.markdown(f'<div class="method-list">{methods}</div>', unsafe_allow_html=True)
+    try:
+        runs, _ = load_study()
+        gap = summarize(runs).loc["Simulated Annealing", "gap"]
+    except (OSError, ValueError, KeyError):
+        st.caption("Study data unavailable.")
+    else:
+        with st.container(key="study_link"):
+            text, link = st.columns([3, 1], vertical_alignment="center")
+            text.markdown('<div class="eyebrow">From the final study</div>Across 36 problems, '
+                          f'<b style="color:#2DD4BF">Simulated Annealing</b> finished '
+                          f'<b>{gap:.2f}%</b> below the optimum on average.', unsafe_allow_html=True)
+            link.button("Research findings", on_click=navigate, args=("Research Results",), width="stretch")
+    with st.expander(f"Active problem · {state.problem_label}"):
+        if known:
+            best, bits, source = max(known, key=lambda item: (item[0], item[2].startswith("Exact")))
+            st.write(f"Best known value {best:,} · {source}")
+            weight_container(problem, bits, sum(weight * bit for weight, bit in zip(problem.weights, bits)))
+        st.write(f"Total available value {sum(problem.values):,}")
         if recent:
             key, run = recent[0]
-            result = run.result
-            st.markdown("**Completed run**")
-            st.caption(f"{SOLVERS[key].label} · value {result.total_value:,} · " +
-                       (f"{result.evaluations:,} evaluations" if run.budget is not None else "exact reference"))
-        else:
-            st.caption("Run a solver to see its measurements here.")
-    with st.expander("Optimization objective"):
+            st.caption(f"{SOLVERS[key].label} · value {run.result.total_value:,}")
         st.latex(r"\max \sum_i v_i x_i \qquad \sum_i w_i x_i \le C, \quad x_i \in \{0,1\}")
 
 
@@ -88,11 +95,11 @@ def manual_controls(problem):
         for index, (weight, value) in enumerate(zip(problem.weights, problem.values)):
             selected = index in state.selected_items
             css = "lab-selected" if selected else "lab-idle"
-            with columns[index % len(columns)], st.container(border=True):
+            with columns[index % len(columns)], st.container(key=f"piece_{index}_{int(selected)}"):
                 st.markdown(
-                    f'<div class="lab-value"><span class="lab-item-title">Item {index + 1}</span>'
+                    f'<div class="lab-value"><span class="item-chip" style="--ink:{ITEM_COLORS[index % 4]}">{index + 1:02}</span>'
                     f'<span class="{css}">{"Selected" if selected else "Available"}</span></div>'
-                    f'<div class="lab-item-data">Weight {weight:,} · Value {value:,}</div>',
+                    f'<div class="lab-item-data">Weight <b>{weight:,}</b><br>Value <b>{value:,}</b></div>',
                     unsafe_allow_html=True,
                 )
                 st.button(f'{"Remove" if selected else "Pack"} item {index + 1}',
@@ -111,11 +118,11 @@ def builder(problem):
     heading("Problem Builder", "Pack the active instance by hand, or edit its weights, values and capacity.")
     state = st.session_state
     st.caption(f"{state.problem_label} · {problem.item_count:,} items · capacity {problem.capacity:,}")
-    choose, inspect = st.columns([1.3, 1], gap="medium")
+    choose, inspect = st.columns([1.18, 1], gap="medium")
     with choose:
-        st.subheader("Available items")
+        st.subheader("Choose your items")
         manual_controls(problem)
-    with inspect, st.container(border=True):
+    with inspect, st.container(key="manual"):
         st.subheader("Manual packing")
         bits, weight, value = manual_solution(problem, state.selected_items)
         packing_panel(problem, bits, weight, value)
@@ -180,19 +187,26 @@ def builder(problem):
 
 def scenario_lab():
     heading("Scenario Lab", "Load reproducible instances that isolate different knapsack challenges.")
+    prompts = (
+        "Can a single flip escape item 3?", "Which search rejects the most proposals?",
+        "How quickly does each method pack every item?", "Can the search recover the best pair?",
+        "What does a fixed budget buy at scale?", "Can search distinguish similar value densities?",
+        "Can annealing leave the two-item trap?",
+    )
     columns = st.columns(2, gap="medium")
     for index, (title, (problem, description)) in enumerate(scenarios().items()):
         active = st.session_state.problem_label == title and st.session_state.problem == problem
         share = problem.capacity / sum(problem.weights)
-        with columns[index % len(columns)], st.container(border=True):
+        color = "#2DD4BF" if active else "#577596"
+        with columns[index % 2], st.container(key=f"scenario_card_{index}"):
             st.markdown(
-                f'<div class="lab-value"><strong>{escape(title)}</strong>'
-                f'<span class="lab-selected">{"Active" if active else ""}</span></div>',
-                unsafe_allow_html=True,
-            )
-            st.caption(f"{problem.item_count} items · capacity {problem.capacity}")
-            st.write(description)
-            st.progress(min(1.0, share), text=f"Capacity covers {share:.0%} of total item weight")
+                f'<div class="scenario" style="--ink:{color}"><div class="lab-value">'
+                f'<strong>{escape(title)}</strong><span class="lab-selected">{"● Active" if active else ""}</span></div>'
+                f'<p>{prompts[index]}</p><div class="ruler"><i style="width:{share:.3%}"></i></div>'
+                f'<div class="lab-fig-label">{problem.item_count} items · capacity {problem.capacity} '
+                f'<span>{share:.0%} of total weight</span></div></div>', unsafe_allow_html=True)
+            with st.expander("Experiment notes"):
+                st.write(description)
             if st.button(f"Load {title}", key=f"scenario_{index}", width="stretch", disabled=active):
                 set_problem(st.session_state, problem, title, replace_inputs=True)
                 st.rerun()
@@ -203,16 +217,18 @@ def comparison(problem, statuses):
     ready = tuple(key for key, status in statuses.items() if status == "Available")
     blocked = exact_cells(problem) > DP_CELL_LIMIT
     keys = tuple(key for key in ready if key != "dp" or not blocked)
-    st.caption(" · ".join(f"{solver.label}: {statuses[key]}" for key, solver in SOLVERS.items()))
+    for key, status in statuses.items():
+        if status != "Available":
+            st.warning(f"{SOLVERS[key].label} · {status}")
     if blocked:
         st.warning(f"Dynamic Programming safeguard · {exact_cells(problem):,} cells exceeds the {DP_CELL_LIMIT:,}-cell limit.")
-    with st.container(border=True):
-        fields, action = st.columns([3, 1], vertical_alignment="bottom")
+    with st.container():
+        fields, options, action = st.columns([2.6, 1, 1], vertical_alignment="bottom")
         with fields:
             budget, seed = run_inputs("comparison", MAX_BUDGET)
         with action:
             pressed = st.button("Run comparison", type="primary", disabled=not keys, width="stretch")
-        with st.expander("Solver settings and exact reference"):
+        with options, st.popover("Settings", icon=":material/tune:", width="stretch"):
             st.markdown("**Simulated Annealing**")
             annealing = annealing_controls("comparison")
             st.markdown("**Genetic Algorithm**")
@@ -232,12 +248,17 @@ def comparison(problem, statuses):
 
     saved = st.session_state.comparison_run
     if not saved:
-        st.info("Run a comparison to populate the charts and CSV export.")
+        st.subheader("What will you compare?")
+        st.markdown('<div class="method-list">' + "".join(
+            f'<article style="--ink:{SOLVERS[key].color}"><b>{SOLVERS[key].label}</b>'
+            f'<p>{SOLVERS[key].description}</p></article>' for key in keys
+        ) + '</div>', unsafe_allow_html=True)
+        st.caption("Each curve will stop at the actual evaluation count. The CSV includes all validated runs.")
         return
     saved_budget, saved_seed, runs, issues, saved_settings = saved
     if (saved_budget, saved_seed, saved_settings) != (budget, seed, settings):
         st.info("Settings have changed. Charts and export still show the completed comparison.")
-    st.caption(f"Completed run · budget {saved_budget:,} · seed {saved_seed}")
+    notes = [f"Live run · budget {saved_budget:,} · seed {saved_seed}"]
     for key, issue in issues.items():
         st.warning(f"{SOLVERS[key].label} · {issue}")
     if not runs:
@@ -245,7 +266,7 @@ def comparison(problem, statuses):
         return
     for key, run in runs.items():
         if run.budget is not None and run.result.evaluations < run.budget:
-            st.caption(f"{SOLVERS[key].label} stopped after {run.result.evaluations:,} of {run.budget:,} evaluations.")
+            notes.append(f"{SOLVERS[key].label} stopped after {run.result.evaluations:,} of {run.budget:,} evaluations.")
     optimum, reference = exact_reference(problem, runs)
     series = [(SOLVERS[key].label, run, SOLVERS[key].color)
               for key, run in runs.items() if key != "dp"]
@@ -254,31 +275,27 @@ def comparison(problem, statuses):
     if optimum is not None and any(run.result.total_value > optimum for run in runs.values()):
         st.warning("A heuristic exceeded the exact reference. Check the solver implementations before interpreting gaps.")
     rows = comparison_rows(problem, runs)
-    for column, (key, run), row in zip(st.columns(len(runs)), runs.items(), rows):
-        with column, st.container(border=True):
-            solver = SOLVERS[key]
-            result = run.result
-            st.markdown(
-                f'<div class="lab-method"><span class="lab-dot" style="background:{solver.color}"></span>'
-                f'<b>{solver.label}</b></div>', unsafe_allow_html=True,
-            )
-            st.caption("Exact reference · feasible" if solver.exact else "Validated feasible packing")
-            gap = row["Gap (%)"]
-            readout([("Best value", result.total_value, "lab-best"),
-                     ("Gap", "—" if gap is None else f"{gap:.2f}%", ""),
-                     ("Runtime", f"{result.elapsed_seconds * 1000:.2f} ms", ""),
-                     ("Capacity used", f"{row['Utilization (%)']:.1f}%", "")])
-            if run.budget is not None:
-                st.caption(f"Infeasible candidates {result.infeasible_evaluations:,}")
-                utilization = result.evaluations / run.budget if run.budget else 0
-                st.progress(utilization, text=f"{result.evaluations:,} / {run.budget:,} evaluations · {utilization:.0%} of budget")
-            else:
-                st.caption("Evaluated as an exact solver without a heuristic budget.")
     if series:
-        st.subheader("Convergence")
-        if reference:
-            st.caption(f"Exact reference · {reference} · value {optimum:,}")
+        if optimum is not None:
+            st.subheader(f"Convergence · {reference} optimum {optimum:,}")
+        else:
+            st.subheader("Convergence")
+        st.caption("  ·  ".join(notes))
         plot(convergence(series, optimum, reference), "comparison_convergence")
+    lines = []
+    for key, row in zip(runs, rows):
+        solver = SOLVERS[key]
+        gap = row["Gap (%)"]
+        gap_text = "Exact" if solver.exact else ("—" if gap is None else f"{gap:.2f}%")
+        used = "—" if solver.exact else f'{row["Evaluations"]:,}'
+        lines.append(f'<tr><td style="color:{solver.color}"><b>{solver.label}</b></td>'
+                     f'<td>{row["Value"]:,}</td><td>{gap_text}</td><td>{used}</td>'
+                     f'<td>{row["Utilization (%)"]:.1f}%</td><td>{row["Time (ms)"]:.3f}</td></tr>')
+    st.markdown('<div style="overflow:auto"><table class="lab-table"><tr><th>Method</th><th>Value</th>'
+                '<th>Gap</th><th>Evaluations</th><th>Load</th><th>Time (ms)</th></tr>'
+                + "".join(lines) + '</table></div>', unsafe_allow_html=True)
+    if "dp" in runs:
+        st.caption("DP uses table states. Its timing is separate from the heuristic budget comparison.")
     heuristics = {key: run for key, run in runs.items() if not SOLVERS[key].exact}
     if len(heuristics) > 1:
         left, right = st.columns(2)

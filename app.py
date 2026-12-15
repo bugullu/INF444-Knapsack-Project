@@ -6,9 +6,10 @@ from lab.domain import probe_solvers
 from lab.explorer import explorer
 from lab.pages import builder, comparison, overview, scenario_lab
 from lab.state import initialize
-from lab.ui import STYLES, navigate
+from lab.ui import PROJECTOR, STYLES, navigate
+from lab.research import research
 
-PAGES = ("Overview", "Problem Builder", "Algorithm Explorer", "Comparison Lab", "Scenario Lab")
+PAGES = ("Overview", "Problem Builder", "Algorithm Explorer", "Comparison Lab", "Scenario Lab", "Research Results")
 
 
 @st.cache_data(show_spinner=False)
@@ -30,15 +31,19 @@ def main():
             unsafe_allow_html=True,
         )
         with st.container(key="workspace_navigation"):
-            for name in PAGES:
-                st.button(name, key=f"nav_{name}", type="primary" if page == name else "secondary",
+            icons = ("home", "inventory_2", "science", "monitoring", "grid_view", "auto_stories")
+            for name, icon in zip(PAGES, icons):
+                st.button(name, key=f"nav_{name}", icon=f":material/{icon}:", type="primary" if page == name else "secondary",
                           width="stretch", on_click=navigate, args=(name,))
-        st.divider()
+        st.space("small")
         st.caption("ACTIVE PROBLEM")
         st.markdown(f"**{state.problem_label}**")
         st.caption(f"{state.problem.item_count} items · capacity {state.problem.capacity:,}")
-        st.divider()
-        st.caption("INF444 · Artificial Intelligence")
+        st.space("small")
+        if st.toggle("Presentation mode", key="projector"):
+            st.markdown(PROJECTOR, unsafe_allow_html=True)
+        else:
+            st.caption("INF444 · Artificial Intelligence")
 
     problem = state.problem
     if page == "Overview":
@@ -49,8 +54,10 @@ def main():
         explorer(problem, statuses)
     elif page == "Comparison Lab":
         comparison(problem, statuses)
-    else:
+    elif page == "Scenario Lab":
         scenario_lab()
+    else:
+        research()
 
 
 if __name__ == "__main__":

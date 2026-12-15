@@ -40,10 +40,13 @@ def explorer_run(problem, statuses):
     if preferred not in ready:
         st.session_state.preferences["solver"] = ready[0]
     controls, output = st.columns([0.9, 2.1], gap="medium")
-    with controls, st.container(border=True):
+    with controls, st.container(key="console"):
         st.subheader("Run configuration")
         key = remember(st.selectbox, "Algorithm", "solver", ready[0], options=ready,
                        format_func=lambda name: SOLVERS[name].label)
+        solver = SOLVERS[key]
+        st.markdown(f'<div class="method-title" style="--ink:{solver.color}">{solver.label}</div>'
+                    f'<p class="lab-note">{solver.description}</p>', unsafe_allow_html=True)
         trace = key == "annealing"
         settings = {}
         if trace:
@@ -62,7 +65,7 @@ def explorer_run(problem, statuses):
             st.warning(f"This instance exceeds the {DP_CELL_LIMIT:,}-cell exact reference limit.")
         if trace:
             st.caption(f"Replay records one event per evaluation, up to {MAX_TRACE:,} per run.")
-        if st.button("Run solver", type="primary", disabled=blocked):
+        if st.button("Run solver", type="primary", disabled=blocked, width="stretch"):
             try:
                 with st.spinner(f"Running {SOLVERS[key].label}…"):
                     run = execute(key, problem, budget, seed, settings, trace=trace)
@@ -77,9 +80,10 @@ def explorer_run(problem, statuses):
     saved = st.session_state.explorer_run
     with output:
         if not saved:
-            with st.container(border=True):
-                st.subheader("Decision Inspector")
-                st.info("Run a solver to see its packing. Select Simulated Annealing for decision replay.")
+            st.subheader("Decision Inspector" if trace else "Search workspace")
+            st.info("Run a solver to see its packing. Select Simulated Annealing for decision replay.")
+            st.caption(f"{problem.item_count} items · capacity {problem.capacity:,}")
+            st.dataframe(item_rows(problem), hide_index=True, height=min(255, 40 + 35 * problem.item_count))
             return
         saved_key, run = saved
         if (saved_key, run.budget, run.seed, run.settings) != (key, budget, seed, settings):
@@ -92,6 +96,14 @@ def explorer_run(problem, statuses):
             replay(problem, run)
         elif saved_key == "annealing":
             st.info("This run evaluated no proposals. Replay starts after the first evaluation.")
+        elif saved_key != "dp":
+            solver = SOLVERS[saved_key]
+            st.subheader("Best feasible value")
+            plot(convergence([(solver.label, run, solver.color)]), "solver_convergence")
+        else:
+            st.subheader("Exact packing")
+            show_result(problem, saved_key, run)
+            return
     with st.expander("Best feasible packing and run measurements", expanded=not run.steps):
         show_result(problem, saved_key, run)
         if saved_key == "genetic":
@@ -101,8 +113,6 @@ def explorer_run(problem, statuses):
                        f"· initial {run.settings['initial_temperature']:g} · stop {run.settings['stopping_temperature']:g}")
     if not SOLVERS[saved_key].exact:
         with st.expander("Improvement history"):
-            if not run.steps:
-                plot(convergence([(SOLVERS[saved_key].label, run, SOLVERS[saved_key].color)]), "solver_convergence")
             st.dataframe([{"Evaluation": count, "Best feasible value": value}
                           for count, value in run.result.best_value_history],
                          hide_index=True, width="stretch")
@@ -151,21 +161,21 @@ def replay(problem, run):
     else:
         step = steps[selected - 1]
         label, color, _ = OUTCOMES[step.outcome]
-        st.markdown(
-            f'<div class="lab-step" style="--step-color:{color}">'
-            f'<strong>Evaluation {selected:,} · {label}</strong><p>{EXPLANATIONS[step.outcome]}</p></div>',
-            unsafe_allow_html=True,
-        )
         proposal = step.move_type.capitalize() if step.move_type else "Unavailable"
         feasible = "Infeasible" if step.outcome == "infeasible" else "Feasible"
         delta = "—" if step.delta is None else f"{step.delta:+d}"
-        readout([("Previous value", step.previous_value, ""), ("Candidate value", step.candidate_value if step.candidate_value is not None else "Unscored", ""),
-                 ("Value change", delta, ""), ("Temperature", f"{step.temperature:.5g}", "")])
-        st.caption(f"{proposal} · {feasible} · candidate weight {step.candidate_weight:,} / {problem.capacity:,}")
+        candidate = step.candidate_value if step.candidate_value is not None else "—"
+        st.markdown(
+            f'<div class="instrument" style="--ink:{color}"><div class="verdict">'
+            f'<strong>{label} · Δ {delta}</strong><span>{proposal} · T {step.temperature:.5g}</span></div>'
+            f'<div class="pathway"><div><small>Previous</small><b>{step.previous_value:,}</b></div>'
+            f'<div><small>Candidate</small><b style="color:{color}">{candidate}</b></div>'
+            f'<div class="lab-current"><small>Current</small><b>{step.current_value:,}</b></div>'
+            f'<div class="lab-best"><small>Best kept</small><b>{step.best_value:,}</b></div></div>'
+            f'<div class="lab-note">Evaluation {selected:,} · weight {step.candidate_weight:,} / {problem.capacity:,}</div>'
+            f'<div>{EXPLANATIONS[step.outcome]}</div></div>', unsafe_allow_html=True)
         if step.random_draw is not None and step.acceptance_probability is not None:
             probability_scale(step.acceptance_probability, step.random_draw)
-        readout([("Current value after decision", step.current_value, "lab-current"),
-                 ("Best feasible value retained", step.best_value, "lab-best")])
         with st.expander("Raw trace for this evaluation"):
             fields = {
                 "Evaluation": step.evaluation, "Move": proposal, "Outcome": label,
@@ -177,15 +187,15 @@ def replay(problem, run):
             }
             st.dataframe([{"Recorded field": name, "Value": str(value) if value is not None else "—"}
                           for name, value in fields.items()], hide_index=True, width="stretch")
-    with st.expander("Search trace charts", expanded=True):
-        plot(trace_values(steps, selected), "replay_values")
+    plot(trace_values(steps, selected), "replay_values")
+    with st.expander("Temperature and decision traces"):
         plot(temperatures(steps, selected), "replay_temperature")
         plot(decisions(steps, selected), "replay_outcomes")
 
 
 def temperature_simulator():
     controls, curve = st.columns([1, 1.65], gap="medium")
-    with controls, st.container(border=True):
+    with controls:
         st.subheader("Worsening-move acceptance")
         st.caption("Theoretical model · no recorded solver data")
         st.latex(r"P(\mathrm{accept}) = e^{-L/T}")
@@ -235,16 +245,16 @@ def parameter_playground(problem, statuses):
     if (saved_budget, saved_seed, saved_settings) != (budget, seed, settings):
         st.info("Settings have changed. The charts still show the completed pair.")
     st.caption(f"Completed pair · budget {saved_budget:,} · seed {saved_seed}")
+    plot(convergence([("Configuration A", runs[0], "#2DD4BF"), ("Configuration B", runs[1], "#9debe4")]),
+         "playground_convergence")
     for col, tag, run in zip(st.columns(2), ("A", "B"), runs):
-        with col, st.container(border=True):
+        with col:
             st.markdown(f"**Configuration {tag}**")
             readout([("Best value", run.result.total_value, "lab-best"),
                      ("Used budget", f"{run.result.evaluations:,} / {run.budget:,}", ""),
                      ("Infeasible", run.result.infeasible_evaluations, "")])
     difference = runs[1].result.total_value - runs[0].result.total_value
-    st.caption(f"B − A best value: {difference:+,} on this instance and seed.")
-    plot(convergence([("Configuration A", runs[0], "#47e4ce"), ("Configuration B", runs[1], "#c19aff")]),
-         "playground_convergence")
+    st.caption(f"B − A best value · {difference:+,} on this instance and seed.")
     st.dataframe([
         {"Configuration": label, "Best value": run.result.total_value, "Evaluations": run.result.evaluations,
          "Infeasible": run.result.infeasible_evaluations, "Initial temperature": run.settings["initial_temperature"],
